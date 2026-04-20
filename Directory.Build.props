@@ -1,0 +1,13 @@
+<Project>
+  <!-- Gemeinsame Einstellungen für alle Projekte der Solution (siehe ADR-0006). -->
+  <PropertyGroup>
+    <!-- Produktversion, bei jedem Release anheben (CHANGELOG.md). -->
+    <Version>1.4.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+  </PropertyGroup>
+</Project>

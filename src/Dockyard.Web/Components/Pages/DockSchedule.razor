@@ -1,0 +1,155 @@
+@page "/dockbelegung"
+@rendermode InteractiveServer
+@using Dockyard.Core.DockSchedule
+@using Dockyard.Core.Projects
+@inject IDbContextFactory<DockyardDbContext> ContextFactory
+
+<PageTitle>Dockbelegung · Dockyard</PageTitle>
+
+<h1>Dockbelegung</h1>
+
+<ErrorAlert Message="@_error" />
+
+<div class="card mb-4"><div class="card-body">
+    <h2 class="h5">Neue Belegung</h2>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label" for="dock">Dock</label>
+            <select id="dock" class="form-select" @bind="_dockId">
+                @foreach (var dock in _docks)
+                {
+                    <option value="@dock.Id">@dock.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="project">Projekt</label>
+            <select id="project" class="form-select" @bind="_projectId">
+                <option value="0">Bitte wählen …</option>
+                @foreach (var project in _projects)
+                {
+                    <option value="@project.Id">@project.Key · @project.Title (@project.Ship)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="from">von</label>
+            <input id="from" type="date" class="form-control" @bind="_from" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="to">bis</label>
+            <input id="to" type="date" class="form-control" @bind="_to" />
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100" @onclick="AddAsync">Eintragen</button>
+        </div>
+    </div>
+</div></div>
+
+<div class="form-check mb-2">
+    <input id="history" class="form-check-input" type="checkbox" @bind="_showHistory" @bind:after="LoadAsync" />
+    <label class="form-check-label" for="history">Vergangene Belegungen anzeigen</label>
+</div>
+
+<table class="table">
+    <thead><tr><th>Dock</th><th>von</th><th>bis</th><th>Projekt</th><th>Schiff</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var row in _rows)
+        {
+            <tr class="@(row.To < _today ? "text-muted" : "")">
+                <td>@row.Dock</td>
+                <td>@row.From.ToString("d")</td>
+                <td>@row.To.ToString("d")</td>
+                <td><a href="projekte/@row.Key">@row.Key</a> @row.Title</td>
+                <td>@row.Ship</td>
+                <td>
+                    @if (row.From > _today)
+                    {
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveAsync(row.Id)">Entfernen</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+    private List<Dock> _docks = [];
+    private List<ProjectOption> _projects = [];
+    private List<AssignmentRow> _rows = [];
+    private bool _showHistory;
+    private int _dockId = 1;
+    private int _projectId;
+    private DateOnly _from = DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly _to = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        _docks = await context.Docks.AsNoTracking().OrderBy(d => d.SortOrder).ToListAsync();
+        _projects = await context.Projects.AsNoTracking()
+            .Where(p => p.Status == ProjectStatus.Planned || p.Status == ProjectStatus.Active)
+            .OrderBy(p => p.Key)
+            .Select(p => new ProjectOption(p.Id, p.Key, p.Title, p.Ship!.Name))
+            .ToListAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        var query = context.DockAssignments.AsNoTracking();
+        if (!_showHistory)
+        {
+            query = query.Where(a => a.To >= _today);
+        }
+
+        _rows = await query
+            .OrderBy(a => a.Dock!.SortOrder).ThenBy(a => a.From)
+            .Select(a => new AssignmentRow(a.Id, a.Dock!.Name, a.From, a.To, a.Project!.Key, a.Project.Title, a.Project.Ship!.Name))
+            .ToListAsync();
+    }
+
+    private async Task AddAsync()
+    {
+        _error = null;
+        if (_projectId == 0)
+        {
+            _error = "Bitte ein Projekt wählen.";
+            return;
+        }
+
+        if (_to < _from)
+        {
+            _error = "„bis“ liegt vor „von“.";
+            return;
+        }
+
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        var overlapping = await context.DockAssignments
+            .AnyAsync(a => a.DockId == _dockId && a.From <= _to && _from <= a.To);
+        if (overlapping)
+        {
+            _error = "Das Dock ist in diesem Zeitraum schon belegt.";
+            return;
+        }
+
+        context.DockAssignments.Add(new DockAssignment(_dockId, _projectId, _from, _to));
+        await context.SaveChangesAsync();
+        _projectId = 0;
+        await LoadAsync();
+    }
+
+    private async Task RemoveAsync(int id)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        await context.DockAssignments.Where(a => a.Id == id && a.From > _today).ExecuteDeleteAsync();
+        await LoadAsync();
+    }
+
+    private sealed record ProjectOption(int Id, string Key, string Title, string Ship);
+
+    private sealed record AssignmentRow(int Id, string Dock, DateOnly From, DateOnly To, string Key, string Title, string Ship);
+}

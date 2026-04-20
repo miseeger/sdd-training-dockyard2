@@ -1,0 +1,3 @@
+# Testprojekte: Methodennamen nach dem Schema Methode_Situation_Ergebnis
+[*.cs]
+dotnet_diagnostic.CA1707.severity = none

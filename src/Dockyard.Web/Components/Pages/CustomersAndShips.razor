@@ -1,0 +1,174 @@
+@page "/kunden"
+@rendermode InteractiveServer
+@using Dockyard.Core.Customers
+@using Dockyard.Core.Ships
+@inject IDbContextFactory<DockyardDbContext> ContextFactory
+
+<PageTitle>Kunden &amp; Schiffe · Dockyard</PageTitle>
+
+<h1>Kunden &amp; Schiffe</h1>
+
+<table class="table">
+    <thead><tr><th>Kunde</th><th>Kürzel</th><th>Schiffe</th></tr></thead>
+    <tbody>
+        @foreach (var customer in _customers)
+        {
+            <tr>
+                <td>
+                    @customer.Name
+                    @if (!string.IsNullOrEmpty(customer.Notes))
+                    {
+                        <div class="text-muted small">@customer.Notes</div>
+                    }
+                </td>
+                <td><code>@customer.Code</code></td>
+                <td>
+                    @foreach (var ship in customer.Ships)
+                    {
+                        <div><code>@ship.Code</code> @ship.Name <span class="text-muted">@ship.ShipType</span></div>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card"><div class="card-body">
+            <h2 class="h5">Neuer Kunde</h2>
+            <ErrorAlert Message="@_customerError" />
+            <div class="mb-2">
+                <label class="form-label" for="customerCode">Kürzel</label>
+                <input id="customerCode" class="form-control" @bind="_customerCode" placeholder="z. B. HFL" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="customerName">Name</label>
+                <input id="customerName" class="form-control" @bind="_customerName" />
+            </div>
+            <button class="btn btn-primary" @onclick="AddCustomerAsync">Anlegen</button>
+        </div></div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card"><div class="card-body">
+            <h2 class="h5">Neues Schiff</h2>
+            <ErrorAlert Message="@_shipError" />
+            <div class="mb-2">
+                <label class="form-label" for="customer">Kunde</label>
+                <select id="customer" class="form-select" @bind="_customerId">
+                    <option value="0">Bitte wählen …</option>
+                    @foreach (var customer in _customers)
+                    {
+                        <option value="@customer.Id">@customer.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="shipCode">Kürzel</label>
+                <input id="shipCode" class="form-control" @bind="_shipCode" placeholder="z. B. PER" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="shipName">Name</label>
+                <input id="shipName" class="form-control" @bind="_shipName" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="shipType">Typ</label>
+                <input id="shipType" class="form-control" @bind="_shipType" placeholder="z. B. Frachter" />
+            </div>
+            <button class="btn btn-primary" @onclick="AddShipAsync">Anlegen</button>
+        </div></div>
+    </div>
+</div>
+
+@code {
+    private List<CustomerRow> _customers = [];
+    private string? _customerCode;
+    private string? _customerName;
+    private string? _customerError;
+    private int _customerId;
+    private string? _shipCode;
+    private string? _shipName;
+    private string? _shipType;
+    private string? _shipError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        var ships = await context.Ships.AsNoTracking()
+            .OrderBy(s => s.Name)
+            .Select(s => new ShipRow(s.CustomerId, s.Code, s.Name, s.ShipType))
+            .ToListAsync();
+        _customers = await context.Customers.AsNoTracking()
+            .OrderBy(c => c.Name)
+            .Select(c => new CustomerRow(c.Id, c.Code, c.Name, c.Notes, new List<ShipRow>()))
+            .ToListAsync();
+        foreach (var customer in _customers)
+        {
+            customer.Ships.AddRange(ships.Where(s => s.CustomerId == customer.Id));
+        }
+    }
+
+    private async Task AddCustomerAsync()
+    {
+        _customerError = null;
+        var code = _customerCode?.Trim() ?? string.Empty;
+        if (code.Length != 3 || !code.All(char.IsAsciiLetterUpper))
+        {
+            _customerError = "Das Kürzel besteht aus genau drei Großbuchstaben.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_customerName))
+        {
+            _customerError = "Der Name fehlt.";
+            return;
+        }
+
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        if (await context.Customers.AnyAsync(c => c.Code == code))
+        {
+            _customerError = $"Das Kürzel {code} ist schon vergeben.";
+            return;
+        }
+
+        context.Customers.Add(new Customer(code, _customerName.Trim()));
+        await context.SaveChangesAsync();
+        _customerCode = _customerName = null;
+        await LoadAsync();
+    }
+
+    private async Task AddShipAsync()
+    {
+        _shipError = null;
+        if (_customerId == 0)
+        {
+            _shipError = "Bitte einen Kunden wählen.";
+            return;
+        }
+
+        var errors = ShipRules.Validate(_shipCode, _shipName);
+        if (errors.Count > 0)
+        {
+            _shipError = errors[0];
+            return;
+        }
+
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        if (await context.Ships.AnyAsync(s => s.CustomerId == _customerId && s.Code == _shipCode))
+        {
+            _shipError = $"Der Kunde hat schon ein Schiff mit dem Kürzel {_shipCode}.";
+            return;
+        }
+
+        context.Ships.Add(new Ship(_customerId, _shipCode!, _shipName!.Trim(), _shipType?.Trim() ?? string.Empty));
+        await context.SaveChangesAsync();
+        _shipCode = _shipName = _shipType = null;
+        await LoadAsync();
+    }
+
+    private sealed record CustomerRow(int Id, string Code, string Name, string? Notes, List<ShipRow> Ships);
+
+    private sealed record ShipRow(int CustomerId, string Code, string Name, string ShipType);
+}

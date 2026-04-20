@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Dockyard.Core/Dockyard.Core.csproj" />
+    <Project Path="src/Dockyard.Data/Dockyard.Data.csproj" />
+    <Project Path="src/Dockyard.Web/Dockyard.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Dockyard.Core.Tests/Dockyard.Core.Tests.csproj" />
+  </Folder>
+</Solution>

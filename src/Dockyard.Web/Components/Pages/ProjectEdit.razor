@@ -1,0 +1,152 @@
+@page "/projekte/neu"
+@page "/projekte/{Key}/bearbeiten"
+@rendermode InteractiveServer
+@using Dockyard.Core.Projects
+@inject IDbContextFactory<DockyardDbContext> ContextFactory
+@inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
+
+<PageTitle>@(IsNew ? "Neues Projekt" : $"{Key} bearbeiten") · Dockyard</PageTitle>
+
+<h1>@(IsNew ? "Neues Projekt" : $"{Key} bearbeiten")</h1>
+
+<ErrorAlert Message="@_error" />
+
+@if (_ships is null)
+{
+    <p><em>Lade …</em></p>
+}
+else
+{
+    <div class="row g-3" style="max-width: 48rem">
+        <div class="col-12">
+            <label class="form-label" for="ship">Schiff</label>
+            @if (IsNew)
+            {
+                <select id="ship" class="form-select" @bind="_shipId">
+                    <option value="0">Bitte wählen …</option>
+                    @foreach (var ship in _ships)
+                    {
+                        <option value="@ship.Id">@ship.Label</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <input id="ship" class="form-control" value="@_ships.Single(s => s.Id == _shipId).Label" disabled />
+            }
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="title">Titel</label>
+            <input id="title" class="form-control" @bind="_title" maxlength="@Project.MaxTitleLength" />
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="start">Geplanter Beginn</label>
+            <input id="start" type="date" class="form-control" @bind="_plannedStart" />
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="end">Geplantes Ende</label>
+            <input id="end" type="date" class="form-control" @bind="_plannedEnd" />
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="description">Beschreibung</label>
+            <textarea id="description" class="form-control" rows="4" @bind="_description"></textarea>
+        </div>
+        <div class="col-12">
+            <button class="btn btn-primary" @onclick="SaveAsync">Speichern</button>
+            <a class="btn btn-link" href="@(IsNew ? "projekte" : $"projekte/{Key}")">Abbrechen</a>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string? Key { get; set; }
+
+    private bool IsNew => Key is null;
+
+    private List<ShipOption>? _ships;
+    private int _shipId;
+    private string _title = string.Empty;
+    private string? _description;
+    private DateOnly _plannedStart;
+    private DateOnly _plannedEnd;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        _ships = await context.Ships.AsNoTracking()
+            .OrderBy(s => s.Customer!.Name).ThenBy(s => s.Name)
+            .Select(s => new ShipOption(s.Id, s.Customer!.Code, s.Code, $"{s.Name} ({s.Customer.Name})"))
+            .ToListAsync();
+
+        if (IsNew)
+        {
+            _plannedStart = TimeProvider.Today();
+            _plannedEnd = _plannedStart.AddDays(14);
+            return;
+        }
+
+        var project = await context.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Key == Key);
+        if (project is null || project.IsReadOnly)
+        {
+            Navigation.NavigateTo($"projekte/{Key}");
+            return;
+        }
+
+        _shipId = project.ShipId;
+        _title = project.Title;
+        _description = project.Description;
+        _plannedStart = project.PlannedStart;
+        _plannedEnd = project.PlannedEnd;
+    }
+
+    private async Task SaveAsync()
+    {
+        _error = null;
+
+        if (_shipId == 0)
+        {
+            _error = "Bitte ein Schiff wählen.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_title))
+        {
+            _error = "Bitte einen Titel eingeben.";
+            return;
+        }
+
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        try
+        {
+            Project project;
+            if (IsNew)
+            {
+                var ship = _ships!.Single(s => s.Id == _shipId);
+                var existingKeys = await context.Projects
+                    .Where(p => p.ShipId == _shipId)
+                    .Select(p => p.Key)
+                    .ToListAsync();
+                var key = ProjectKey.Create(ship.CustomerCode, ship.Code, ProjectKey.NextNumber(existingKeys));
+                project = new Project(key, _shipId, _title, _plannedStart, _plannedEnd, _description);
+                context.Projects.Add(project);
+            }
+            else
+            {
+                project = await context.Projects.SingleAsync(p => p.Key == Key);
+                project.UpdateDetails(_title, _description, _plannedStart, _plannedEnd);
+            }
+
+            await context.SaveChangesAsync();
+            Navigation.NavigateTo($"projekte/{project.Key}");
+        }
+        catch (DomainRuleException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private sealed record ShipOption(int Id, string CustomerCode, string Code, string Label);
+}

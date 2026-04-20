@@ -1,0 +1,14 @@
+<Project>
+  <!-- Zentrale Paketversionen (ADR-0006). Neue Pakete nur hier eintragen. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.13" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13" />
+    <PackageVersion Include="MSTest" Version="4.5.1" />
+    <!-- Transitiv über EF Core SqlServer; ältere Versionen haben bekannte Sicherheitslücken. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+  </ItemGroup>
+</Project>

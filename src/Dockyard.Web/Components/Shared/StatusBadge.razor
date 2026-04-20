@@ -1,0 +1,9 @@
+@using Dockyard.Core.Projects
+@using Dockyard.Web.Formatting
+
+<span class="badge @StatusText.CssClass(Status)">@StatusText.For(Status)</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public ProjectStatus Status { get; set; }
+}

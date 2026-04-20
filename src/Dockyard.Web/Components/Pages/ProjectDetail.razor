@@ -1,0 +1,168 @@
+@page "/projekte/{Key}"
+@rendermode InteractiveServer
+@using Dockyard.Core.Projects
+@inject IDbContextFactory<DockyardDbContext> ContextFactory
+@inject TimeProvider TimeProvider
+
+<PageTitle>@Key · Dockyard</PageTitle>
+
+@if (_notFound)
+{
+    <h1>Projekt nicht gefunden</h1>
+    <p>Es gibt kein Projekt mit dem Schlüssel <code>@Key</code>. Zurück zur <a href="projekte">Projektliste</a>.</p>
+}
+else if (_project is null)
+{
+    <p><em>Lade …</em></p>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>@_project.Key <small class="text-muted">@_project.Title</small></h1>
+        @if (!_project.IsReadOnly)
+        {
+            <a class="btn btn-outline-primary" href="projekte/@_project.Key/bearbeiten">Bearbeiten</a>
+        }
+    </div>
+
+    <ErrorAlert Message="@_error" />
+
+    <dl class="row">
+        <dt class="col-sm-3">Status</dt>
+        <dd class="col-sm-9"><StatusBadge Status="_project.Status" /></dd>
+        <dt class="col-sm-3">Kunde</dt>
+        <dd class="col-sm-9">@_project.Ship!.Customer!.Name</dd>
+        <dt class="col-sm-3">Schiff</dt>
+        <dd class="col-sm-9">@_project.Ship.Name (@_project.Ship.ShipType)</dd>
+        <dt class="col-sm-3">Geplant</dt>
+        <dd class="col-sm-9">@_project.PlannedStart.ToString("d") – @_project.PlannedEnd.ToString("d")</dd>
+        @if (_project.CompletedOn is { } completedOn)
+        {
+            <dt class="col-sm-3">Abgeschlossen am</dt>
+            <dd class="col-sm-9">@completedOn.ToString("d")</dd>
+        }
+        @if (_project.CancelledOn is { } cancelledOn)
+        {
+            <dt class="col-sm-3">Storniert am</dt>
+            <dd class="col-sm-9">@cancelledOn.ToString("d"): @_project.CancellationReason</dd>
+        }
+        @if (!string.IsNullOrEmpty(_project.Description))
+        {
+            <dt class="col-sm-3">Beschreibung</dt>
+            <dd class="col-sm-9">@_project.Description</dd>
+        }
+    </dl>
+
+    @if (_project.Status == ProjectStatus.Planned)
+    {
+        <button class="btn btn-success me-2" @onclick="StartAsync">Projekt starten</button>
+    }
+
+    @if (_project.Status == ProjectStatus.Active)
+    {
+        <div class="card mb-3"><div class="card-body">
+            <h2 class="h5">Abschließen</h2>
+            <div class="row g-2 align-items-end">
+                <div class="col-auto">
+                    <label class="form-label" for="completedOn">Abschlussdatum</label>
+                    <input id="completedOn" type="date" class="form-control" @bind="_completedOn" />
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-primary" @onclick="CompleteAsync">Projekt abschließen</button>
+                </div>
+            </div>
+        </div></div>
+    }
+
+    @if (_project.Status is ProjectStatus.Planned or ProjectStatus.Active)
+    {
+        <div class="card mb-3"><div class="card-body">
+            <h2 class="h5">Stornieren</h2>
+            <textarea class="form-control mb-2" rows="2" placeholder="Grund (Pflicht)" @bind="_cancellationReason"></textarea>
+            <button class="btn btn-outline-danger" @onclick="CancelAsync">Projekt stornieren</button>
+        </div></div>
+    }
+
+    <h2 class="h4 mt-4">Dockbelegungen</h2>
+    @if (_assignments.Count == 0)
+    {
+        <p class="text-muted">Keine.</p>
+    }
+    else
+    {
+        <table class="table table-sm">
+            <thead><tr><th>Dock</th><th>von</th><th>bis</th></tr></thead>
+            <tbody>
+                @foreach (var assignment in _assignments)
+                {
+                    <tr><td>@assignment.Dock</td><td>@assignment.From.ToString("d")</td><td>@assignment.To.ToString("d")</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    [Parameter]
+    public string Key { get; set; } = string.Empty;
+
+    private Project? _project;
+    private bool _notFound;
+    private string? _error;
+    private DateOnly _completedOn;
+    private string? _cancellationReason;
+    private List<AssignmentRow> _assignments = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _completedOn = TimeProvider.Today();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        _project = await context.Projects.AsNoTracking()
+            .Include(p => p.Ship!).ThenInclude(s => s.Customer)
+            .SingleOrDefaultAsync(p => p.Key == Key);
+        _notFound = _project is null;
+        if (_project is null)
+        {
+            return;
+        }
+
+        _assignments = await context.DockAssignments.AsNoTracking()
+            .Where(a => a.ProjectId == _project.Id)
+            .OrderBy(a => a.From)
+            .Select(a => new AssignmentRow(a.Dock!.Name, a.From, a.To))
+            .ToListAsync();
+    }
+
+    private Task StartAsync() => ChangeAsync(p => p.Start());
+
+    private Task CompleteAsync() => ChangeAsync(p => p.Complete(_completedOn, TimeProvider.Today()));
+
+    private Task CancelAsync() => ChangeAsync(p => p.Cancel(_cancellationReason ?? string.Empty, TimeProvider.Today()));
+
+    private async Task ChangeAsync(Action<Project> change)
+    {
+        _error = null;
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        var project = await context.Projects.SingleAsync(p => p.Key == Key);
+        try
+        {
+            change(project);
+            await context.SaveChangesAsync();
+        }
+        catch (DomainRuleException ex)
+        {
+            _error = ex.Message;
+            return;
+        }
+
+        _cancellationReason = null;
+        await LoadAsync();
+    }
+
+    private sealed record AssignmentRow(string Dock, DateOnly From, DateOnly To);
+}

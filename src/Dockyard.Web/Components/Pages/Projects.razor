@@ -1,0 +1,116 @@
+@page "/projekte"
+@rendermode InteractiveServer
+@using Dockyard.Core.Projects
+@inject IDbContextFactory<DockyardDbContext> ContextFactory
+
+<PageTitle>Projekte · Dockyard</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Projekte</h1>
+    <a class="btn btn-primary" href="projekte/neu">Neues Projekt</a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select class="form-select" @bind="_statusFilter" aria-label="Status">
+            <option value="">Alle Status</option>
+            <option value="Geplant">Geplant</option>
+            <option value="Aktiv">Aktiv</option>
+            <option value="Abgeschlossen">Abgeschlossen</option>
+            <option value="Storniert">Storniert</option>
+        </select>
+    </div>
+    <div class="col-md-9">
+        <input class="form-control" placeholder="Suche nach Schlüssel, Titel oder Schiff" @bind="_search" @bind:event="oninput" />
+    </div>
+</div>
+
+@if (_rows is null)
+{
+    <p><em>Lade …</em></p>
+}
+else
+{
+    <p class="text-muted small">@Filtered.Count() von @_rows.Count Projekten</p>
+    <table class="table table-hover">
+        <thead>
+            <tr><th>Schlüssel</th><th>Titel</th><th>Kunde</th><th>Schiff</th><th>Geplant</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Filtered)
+            {
+                var status = DisplayStatus(row);
+                <tr>
+                    <td><a href="projekte/@row.Key">@row.Key</a></td>
+                    <td>@row.Title</td>
+                    <td>@row.Customer</td>
+                    <td>@row.Ship</td>
+                    <td>@row.PlannedStart.ToString("d") – @row.PlannedEnd.ToString("d")</td>
+                    <td><span class="badge @BadgeClass(status)">@status</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ProjectRow>? _rows;
+    private string _statusFilter = "";
+    private string _search = "";
+
+    private IEnumerable<ProjectRow> Filtered => (_rows ?? [])
+        .Where(r => _statusFilter == "" || DisplayStatus(r) == _statusFilter)
+        .Where(r => _search == ""
+            || r.Key.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || r.Title.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || r.Ship.Contains(_search, StringComparison.Ordinal));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        _rows = await context.Projects.AsNoTracking()
+            .OrderBy(p => p.Key)
+            .Select(p => new ProjectRow(
+                p.Key,
+                p.Title,
+                p.Ship!.Customer!.Name,
+                p.Ship.Name,
+                p.PlannedStart,
+                p.PlannedEnd,
+                p.Status == ProjectStatus.Cancelled))
+            .ToListAsync();
+    }
+
+    private static string DisplayStatus(ProjectRow row)
+    {
+        if (row.IsCancelled)
+        {
+            return "Storniert";
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (row.PlannedStart > today)
+        {
+            return "Geplant";
+        }
+
+        return row.PlannedEnd >= today ? "Aktiv" : "Abgeschlossen";
+    }
+
+    private static string BadgeClass(string status) => status switch
+    {
+        "Geplant" => "text-bg-info",
+        "Aktiv" => "text-bg-success",
+        "Storniert" => "text-bg-warning",
+        _ => "text-bg-secondary",
+    };
+
+    private sealed record ProjectRow(
+        string Key,
+        string Title,
+        string Customer,
+        string Ship,
+        DateOnly PlannedStart,
+        DateOnly PlannedEnd,
+        bool IsCancelled);
+}

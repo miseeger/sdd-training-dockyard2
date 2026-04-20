@@ -1,0 +1,92 @@
+@page "/"
+@using Dockyard.Core.Projects
+@inject IDbContextFactory<DockyardDbContext> ContextFactory
+@inject TimeProvider TimeProvider
+
+<PageTitle>Übersicht · Dockyard</PageTitle>
+
+<h1>Übersicht</h1>
+
+@if (_docks is null)
+{
+    <p><em>Lade …</em></p>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4">
+            <div class="card"><div class="card-body">
+                <div class="text-muted">Aktive Projekte</div>
+                <div class="fs-2">@_activeCount</div>
+            </div></div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card"><div class="card-body">
+                <div class="text-muted">Geplante Projekte</div>
+                <div class="fs-2">@_plannedCount</div>
+            </div></div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card"><div class="card-body">
+                <div class="text-muted">Docks heute belegt</div>
+                <div class="fs-2">@_docks.Count(d => d.Current is not null) von @_docks.Count</div>
+            </div></div>
+        </div>
+    </div>
+
+    <h2 class="h4">Docks am @_today.ToString("d")</h2>
+    <table class="table">
+        <thead><tr><th>Dock</th><th>Projekt</th><th>Schiff</th><th>bis</th></tr></thead>
+        <tbody>
+            @foreach (var dock in _docks)
+            {
+                <tr>
+                    <td>@dock.Name</td>
+                    @if (dock.Current is { } current)
+                    {
+                        <td><a href="projekte/@current.Key">@current.Key</a> @current.Title</td>
+                        <td>@current.Ship</td>
+                        <td>@current.To.ToString("d")</td>
+                    }
+                    else
+                    {
+                        <td colspan="3" class="text-muted">frei</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private DateOnly _today;
+    private int _activeCount;
+    private int _plannedCount;
+    private List<DockRow>? _docks;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = TimeProvider.Today();
+        await using var context = await ContextFactory.CreateDbContextAsync();
+
+        _activeCount = await context.Projects.CountAsync(p => p.Status == ProjectStatus.Active);
+        _plannedCount = await context.Projects.CountAsync(p => p.Status == ProjectStatus.Planned);
+
+        var current = await context.DockAssignments.AsNoTracking()
+            .Where(a => a.From <= _today && _today <= a.To)
+            .Select(a => new { a.DockId, Row = new CurrentRow(a.Project!.Key, a.Project.Title, a.Project.Ship!.Name, a.To) })
+            .ToListAsync();
+
+        _docks = await context.Docks.AsNoTracking()
+            .OrderBy(d => d.SortOrder)
+            .Select(d => new DockRow(d.Id, d.Name, null))
+            .ToListAsync();
+        _docks = _docks
+            .Select(d => d with { Current = current.FirstOrDefault(c => c.DockId == d.Id)?.Row })
+            .ToList();
+    }
+
+    private sealed record DockRow(int Id, string Name, CurrentRow? Current);
+
+    private sealed record CurrentRow(string Key, string Title, string Ship, DateOnly To);
+}
