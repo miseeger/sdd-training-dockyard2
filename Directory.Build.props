@@ -2,7 +2,7 @@
   <!-- Gemeinsame Einstellungen für alle Projekte der Solution (siehe ADR-0006). -->
   <PropertyGroup>
     <!-- Produktversion, bei jedem Release anheben (CHANGELOG.md). -->
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

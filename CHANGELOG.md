@@ -6,6 +6,11 @@ Bis Version 1.3.x lag Dockyard in TFVC; die Historie dort ist archiviert. Seit 1
 
 ## [Unveröffentlicht]
 
+## [1.4.1] – 2026-05-06
+
+### Behoben
+- Die Suche in der Projektliste fand Schiffe nur bei exakter Groß- und Kleinschreibung („perihel“ fand die Perihel nicht).
+
 ## [1.4.0] – 2026-04-20
 
 ### Hinzugefügt

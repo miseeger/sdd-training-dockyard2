@@ -63,7 +63,7 @@ else
         .Where(r => _search == ""
             || r.Key.Contains(_search, StringComparison.OrdinalIgnoreCase)
             || r.Title.Contains(_search, StringComparison.OrdinalIgnoreCase)
-            || r.Ship.Contains(_search, StringComparison.Ordinal));
+            || r.Ship.Contains(_search, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
