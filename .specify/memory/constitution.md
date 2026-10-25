@@ -1,50 +1,75 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Dockyard Constitution
+
+Dockyard ist die Werftverwaltung der Galactic Service Company (GSC) und seit Mai 2023 in
+Produktion (Version 1.4.1). Diese Constitution schreibt auf, was im Repository bereits gilt; sie
+erfindet keine neuen Regeln. Jedes Prinzip nennt seinen Beleg.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Build ohne Warnungen, Versionen an einer Stelle
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Der Build MUSS ohne Warnungen durchlaufen (`TreatWarningsAsErrors` in `Directory.Build.props`).
+Versionen von NuGet-Paketen MÜSSEN ausschließlich in `Directory.Packages.props` stehen; die
+SDK-Version steht in `global.json`, die Versionen lokaler Werkzeuge in `.config/dotnet-tools.json`.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+*Begründung:* Ein Update ist eine Zeile an einer Stelle, und keine Warnung geht unter.
+*Beleg:* ADR-0001.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Fachregeln in Dockyard.Core
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+Neue und geänderte Fachregeln MÜSSEN in `Dockyard.Core` stehen, als Methoden der Entitäten oder
+als statische Regelklassen. Der Core DARF KEINE Abhängigkeiten auf EF Core oder ASP.NET Core haben
+und DARF die Uhr nicht selbst lesen; „heute“ kommt als Parameter. Verstöße MÜSSEN als
+`DomainRuleException` mit einer Nachricht für Anwender:innen gemeldet werden.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+*Begründung:* Regeln an einer Stelle gelten überall gleich und lassen sich testen.
+*Beleg:* ADR-0002.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Tests für Fachregeln
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Jede neue oder geänderte Fachregel in `Dockyard.Core` MUSS MSTest-Tests in
+`tests/Dockyard.Core.Tests` haben. Mock-Bibliotheken DÜRFEN NICHT verwendet werden; Test-Doubles
+werden bei Bedarf selbst geschrieben. Seiten, Datenzugriff und Schnittstelle werden von Hand
+geprüft.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+*Begründung:* Der Core hat keine Abhängigkeiten und ist billig zu testen.
+*Beleg:* ADR-0003.
+
+### IV. Eingefrorener API-Vertrag
+
+Der Vertrag `GET /api/v1/projects` (`docs/api/projects-v1.md`) MUSS unverändert bleiben: Felder,
+Namen, Formate, Statuswerte, Sortierung und welche Projekte geliefert werden. Erweiterungen DÜRFEN
+nur additiv nach Absprache mit allen Konsumenten oder als neue Version `/api/v2` erfolgen.
+
+*Begründung:* Kontor und das Controlling verlassen sich auf diese Schnittstelle.
+*Beleg:* ADR-0004, `docs/api/projects-v1.md`.
+
+## Technische Rahmenbedingungen
+
+- .NET 10 (`global.json`), Blazor Web App mit Render-Modus `InteractiveServer`
+- EF Core 10 mit SQL Server, in der Entwicklung LocalDB (`DockyardDb`); Zugriff über
+  `IDbContextFactory<DockyardDbContext>`, ein Kontext pro Vorgang, kein Repository-Layer
+- Struktur: `Dockyard.Core`, `Dockyard.Data`, `Dockyard.Web`, `tests/Dockyard.Core.Tests`
+- Bezeichner auf Englisch, Texte der Oberfläche auf Deutsch; keine Anmeldung, keine Rollen
+
+*Beleg:* `docs/architektur.md`, Abschnitte 1 und 3.
+
+## Arbeitsweise im Bestand
+
+- Das Fachkonzept (`docs/fachkonzept.md`) beschreibt, was Dockyard tun soll. Ändert ein Feature
+  eine Fachregel, MUSS das Fachkonzept im selben Feature nachgezogen werden.
+- Jede Änderung bekommt einen Eintrag im `CHANGELOG.md` unter „Unveröffentlicht“.
+- Bekannte technische Schulden stehen in `docs/architektur.md`, Abschnitt 6. Sie werden nicht in
+  einem großen Umbau aufgeräumt.
+
+*Beleg:* Fachkonzept (Kopf), CHANGELOG, ADR-0002 (Folgen).
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+Diese Constitution gilt für alle Features, Pläne und Tasks unter `specs/`. Hüter der Constitution
+ist Tomás Okoye (Architektur). Änderungen erfolgen nur mit `/speckit-constitution`, mit
+begründeter Versionserhöhung (MAJOR: Prinzip entfällt oder wird umgedeutet, MINOR: neues Prinzip
+oder deutlich erweitert, PATCH: Klarstellung). Abgeschlossene Feature-Verzeichnisse unter
+`specs/` werden nicht nachträglich geändert.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-10-25
