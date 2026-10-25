@@ -8,6 +8,14 @@
 
 **Input**: User description: "Ergänze Dockyard um das Archivieren von Projekten. Die Quartiermeisterei findet in der Projektliste nichts mehr, weil dort alle Projekte seit 2023 stehen. Abgeschlossene Projekte sollen sich mit einer Begründung archivieren lassen. Archivierte Projekte verschwinden aus der Projektliste, bleiben aber einsehbar. Was bleibt, wie es ist: Der Vertrag GET /api/v1/projects (docs/api/projects-v1.md). Das Statusmodell: Geplant, Aktiv, Abgeschlossen, Storniert (docs/fachkonzept.md, 4.2). Bestehende Dockbelegungen. Die Statusanzeige in der Projektliste (Meldung zu HFL-PER-02) ist ein eigener Bug und nicht Teil dieses Features."
 
+## Clarifications
+
+### Session 2026-10-25
+
+- Q: Wo sollen archivierte Projekte einsehbar sein: über einen Schalter in der Projektliste oder in einer eigenen Ansicht? → A: In einer eigenen Ansicht „Archiv“, erreichbar über die Navigation.
+- Q: Was passiert, wenn ein Projekt versehentlich archiviert wurde: Soll sich eine Archivierung zurücknehmen lassen? → A: Nicht Teil dieses Features; archiviert wird nur, was wirklich erledigt ist. Archivieren ist damit endgültig, und die Seite sagt das vor dem Archivieren.
+- Q: Gelten für die Begründung dieselben Grenzen wie für den Stornogrund (Pflicht, höchstens 500 Zeichen)? → A: Ja.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Abgeschlossenes Projekt archivieren (Priority: P1)
@@ -43,13 +51,14 @@ und sieht alle Angaben, dazu wann und warum es archiviert wurde.
 **Why this priority**: Archivieren darf keine Information verlieren; sonst traut sich niemand,
 es zu benutzen.
 
-**Independent Test**: Ein Projekt archivieren, es über „archivierte Projekte anzeigen“ wieder
-finden und seine Detailseite öffnen.
+**Independent Test**: Ein Projekt archivieren, es in der Ansicht „Archiv“ wiederfinden und
+seine Detailseite öffnen.
 
 **Acceptance Scenarios**:
 
-1. **Given** `NSL-KOR-01` ist archiviert, **When** die Projektliste mit „archivierte Projekte
-   anzeigen“ geöffnet wird, **Then** erscheint `NSL-KOR-01` dort, als archiviert gekennzeichnet.
+1. **Given** `NSL-KOR-01` ist archiviert, **When** die Ansicht „Archiv“ geöffnet wird, **Then**
+   erscheint `NSL-KOR-01` dort mit Datum und Begründung der Archivierung und einem Link zur
+   Detailseite.
 2. **Given** `NSL-KOR-01` ist archiviert, **When** seine Detailseite geöffnet wird, **Then**
    zeigt sie alle bisherigen Angaben und den Hinweis „archiviert“ mit Datum und Begründung.
 
@@ -63,21 +72,24 @@ finden und seine Detailseite öffnen.
 - Ein storniertes Projekt soll archiviert werden: Dockyard lehnt das ab (nur abgeschlossene
   Projekte).
 - Der Statusfilter „Abgeschlossen“ und die Suche in der Projektliste zeigen nur nicht
-  archivierte Projekte, solange „archivierte Projekte anzeigen“ nicht gewählt ist.
+  archivierte Projekte.
+- Eine Begründung, die nur aus Leerzeichen besteht oder länger als 500 Zeichen ist, wird
+  abgelehnt.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Nutzer MÜSSEN ein abgeschlossenes Projekt archivieren können.
-- **FR-002**: Dockyard MUSS für das Archivieren eine Begründung verlangen und sie zusammen mit
-  dem Datum der Archivierung speichern.
+- **FR-001**: Nutzer MÜSSEN ein abgeschlossenes Projekt archivieren können. Vor dem Archivieren
+  MUSS Dockyard darauf hinweisen, dass sich die Archivierung nicht rückgängig machen lässt.
+- **FR-002**: Dockyard MUSS für das Archivieren eine Begründung verlangen (Pflicht, höchstens
+  500 Zeichen, wie beim Stornogrund) und sie zusammen mit dem Datum der Archivierung speichern.
 - **FR-003**: Dockyard MUSS das Archivieren von Projekten ablehnen, die nicht abgeschlossen
   oder bereits archiviert sind, und den Grund nennen.
-- **FR-004**: Die Projektliste MUSS archivierte Projekte standardmäßig ausblenden, auch in
-  Statusfilter und Suche.
-- **FR-005**: Nutzer MÜSSEN archivierte Projekte in der Projektliste einblenden können
-  („archivierte Projekte anzeigen“); dort sind sie als archiviert gekennzeichnet.
+- **FR-004**: Die Projektliste MUSS archivierte Projekte ausblenden, auch in Statusfilter und
+  Suche.
+- **FR-005**: Dockyard MUSS eine eigene Ansicht „Archiv“ bieten, erreichbar über die Navigation,
+  die alle archivierten Projekte mit Datum und Begründung der Archivierung zeigt.
 - **FR-006**: Die Detailseite eines archivierten Projekts MUSS alle Angaben zeigen sowie Datum
   und Begründung der Archivierung.
 
@@ -114,7 +126,6 @@ finden und seine Detailseite öffnen.
   Features.
 - Archivieren dürfen alle Nutzer; Dockyard kennt keine Anmeldung und keine Rollen
   (Fachkonzept Abschnitt 2).
-- Archivierte Projekte werden über einen Schalter in der Projektliste eingeblendet; eine eigene
-  Ansicht ist nicht nötig.
+- Eine Archivierung zurückzunehmen ist nicht Teil dieses Features.
 - Es wird nichts automatisch archiviert; auch der Bestand wird nur von Hand archiviert.
 - Stornierte Projekte sind von diesem Feature nicht betroffen und bleiben in der Liste.
