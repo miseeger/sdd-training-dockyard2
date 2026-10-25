@@ -46,6 +46,11 @@ else
             <dt class="col-sm-3">Storniert am</dt>
             <dd class="col-sm-9">@cancelledOn.ToString("d"): @_project.CancellationReason</dd>
         }
+        @if (_project.IsArchived)
+        {
+            <dt class="col-sm-3">Archiviert am</dt>
+            <dd class="col-sm-9">@_project.ArchivedOn?.ToString("d"): @_project.ArchiveReason</dd>
+        }
         @if (!string.IsNullOrEmpty(_project.Description))
         {
             <dt class="col-sm-3">Beschreibung</dt>
@@ -83,6 +88,16 @@ else
         </div></div>
     }
 
+    @if (_project.Status == ProjectStatus.Completed && !_project.IsArchived)
+    {
+        <div class="card mb-3"><div class="card-body">
+            <h2 class="h5">Archivieren</h2>
+            <p class="text-muted small mb-2">Archivierte Projekte stehen nicht mehr in der Projektliste, sondern im Archiv. Das lässt sich nicht rückgängig machen.</p>
+            <textarea class="form-control mb-2" rows="2" placeholder="Begründung (Pflicht)" @bind="_archiveReason"></textarea>
+            <button class="btn btn-outline-secondary" @onclick="ArchiveAsync">Archivieren</button>
+        </div></div>
+    }
+
     <h2 class="h4 mt-4">Dockbelegungen</h2>
     @if (_assignments.Count == 0)
     {
@@ -111,6 +126,7 @@ else
     private string? _error;
     private DateOnly _completedOn;
     private string? _cancellationReason;
+    private string? _archiveReason;
     private List<AssignmentRow> _assignments = [];
 
     protected override async Task OnParametersSetAsync()
@@ -144,6 +160,8 @@ else
 
     private Task CancelAsync() => ChangeAsync(p => p.Cancel(_cancellationReason ?? string.Empty, TimeProvider.Today()));
 
+    private Task ArchiveAsync() => ChangeAsync(p => p.Archive(_archiveReason ?? string.Empty, TimeProvider.Today()));
+
     private async Task ChangeAsync(Action<Project> change)
     {
         _error = null;
@@ -161,6 +179,7 @@ else
         }
 
         _cancellationReason = null;
+        _archiveReason = null;
         await LoadAsync();
     }
 

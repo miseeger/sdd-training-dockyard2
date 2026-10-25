@@ -69,6 +69,7 @@ else
     {
         await using var context = await ContextFactory.CreateDbContextAsync();
         _rows = await context.Projects.AsNoTracking()
+            .Where(p => !p.IsArchived)
             .OrderBy(p => p.Key)
             .Select(p => new ProjectRow(
                 p.Key,

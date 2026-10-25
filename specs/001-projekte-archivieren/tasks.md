@@ -60,13 +60,13 @@ geschrieben und müssen fehlschlagen, bevor die Regel umgesetzt wird. Für `Dock
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T005 [P] [US1] Tests für `Project.Archive` in tests/Dockyard.Core.Tests/Projects/ProjectArchiveTests.cs: abgeschlossenes Projekt wird archiviert (Merker, Datum, getrimmte Begründung, Status bleibt `Completed`); geplantes, aktives und storniertes Projekt abgelehnt; bereits archiviertes abgelehnt; leere und zu lange Begründung (> 500 Zeichen) abgelehnt
+- [X] T005 [P] [US1] Tests für `Project.Archive` in tests/Dockyard.Core.Tests/Projects/ProjectArchiveTests.cs: abgeschlossenes Projekt wird archiviert (Merker, Datum, getrimmte Begründung, Status bleibt `Completed`); geplantes, aktives und storniertes Projekt abgelehnt; bereits archiviertes abgelehnt; leere und zu lange Begründung (> 500 Zeichen) abgelehnt
 
 ### Implementation for User Story 1
 
-- [ ] T006 [US1] `Project.Archive(string reason, DateOnly today)` umsetzen, mit der vorhandenen Begründungsprüfung, in src/Dockyard.Core/Projects/Project.cs (data-model.md, Regel und Fehlertexte)
-- [ ] T007 [US1] Projektliste: bestehende Abfrage um `.Where(p => !p.IsArchived)` ergänzen; Filter, Suche und `DisplayStatus` bleiben unverändert (FR-010), in src/Dockyard.Web/Components/Pages/Projects.razor
-- [ ] T008 [US1] Detailseite: bei abgeschlossenen, nicht archivierten Projekten Karte „Archivieren“ mit Begründung über `ChangeAsync` und `TimeProvider.Today()` und dem Hinweis „Das lässt sich nicht rückgängig machen.“ (FR-001); bei archivierten Hinweis „Archiviert am …“ mit Begründung, in src/Dockyard.Web/Components/Pages/ProjectDetail.razor
+- [X] T006 [US1] `Project.Archive(string reason, DateOnly today)` umsetzen, mit der vorhandenen Begründungsprüfung, in src/Dockyard.Core/Projects/Project.cs (data-model.md, Regel und Fehlertexte)
+- [X] T007 [US1] Projektliste: bestehende Abfrage um `.Where(p => !p.IsArchived)` ergänzen; Filter, Suche und `DisplayStatus` bleiben unverändert (FR-010), in src/Dockyard.Web/Components/Pages/Projects.razor
+- [X] T008 [US1] Detailseite: bei abgeschlossenen, nicht archivierten Projekten Karte „Archivieren“ mit Begründung über `ChangeAsync` und `TimeProvider.Today()` und dem Hinweis „Das lässt sich nicht rückgängig machen.“ (FR-001); bei archivierten Hinweis „Archiviert am …“ mit Begründung, in src/Dockyard.Web/Components/Pages/ProjectDetail.razor
 
 **Checkpoint**: User Story 1 ist für sich nutzbar und prüfbar
 

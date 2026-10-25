@@ -109,6 +109,24 @@ public class Project
         Status = ProjectStatus.Cancelled;
     }
 
+    /// <summary>Archiviert ein abgeschlossenes Projekt (Fachkonzept 4.7). Der Status bleibt „Abgeschlossen“.</summary>
+    public void Archive(string reason, DateOnly today)
+    {
+        if (Status != ProjectStatus.Completed)
+        {
+            throw new DomainRuleException("Nur abgeschlossene Projekte können archiviert werden.");
+        }
+
+        if (IsArchived)
+        {
+            throw new DomainRuleException("Das Projekt ist bereits archiviert.");
+        }
+
+        ArchiveReason = RequireReason(reason, "Bitte eine Begründung für die Archivierung angeben.");
+        ArchivedOn = today;
+        IsArchived = true;
+    }
+
     private void EnsureEditable()
     {
         if (IsReadOnly)
