@@ -80,8 +80,8 @@ geschrieben und müssen fehlschlagen, bevor die Regel umgesetzt wird. Für `Dock
 
 ### Implementation for User Story 2
 
-- [ ] T009 [P] [US2] Neue Seite `Archive.razor` unter `/archiv` (statisch gerendert wie `Home.razor`): Schlüssel (Link zur Detailseite), Titel, Kunde, Schiff, archiviert am, Begründung, sortiert nach Schlüssel, in src/Dockyard.Web/Components/Pages/Archive.razor
-- [ ] T010 [US2] Navigationseintrag „Archiv“ nach „Projekte“ in src/Dockyard.Web/Components/Layout/NavMenu.razor
+- [X] T009 [P] [US2] Neue Seite `Archive.razor` unter `/archiv` (statisch gerendert wie `Home.razor`): Schlüssel (Link zur Detailseite), Titel, Kunde, Schiff, archiviert am, Begründung, sortiert nach Schlüssel, in src/Dockyard.Web/Components/Pages/Archive.razor
+- [X] T010 [US2] Navigationseintrag „Archiv“ nach „Projekte“ in src/Dockyard.Web/Components/Layout/NavMenu.razor
 
 **Checkpoint**: Beide User Stories funktionieren unabhängig
 

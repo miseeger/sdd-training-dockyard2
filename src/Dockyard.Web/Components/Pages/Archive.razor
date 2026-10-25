@@ -1,0 +1,53 @@
+@page "/archiv"
+@inject IDbContextFactory<DockyardDbContext> ContextFactory
+
+<PageTitle>Archiv · Dockyard</PageTitle>
+
+<h1>Archiv</h1>
+
+@if (_rows is null)
+{
+    <p><em>Lade …</em></p>
+}
+else if (_rows.Count == 0)
+{
+    <p class="text-muted">Noch keine archivierten Projekte.</p>
+}
+else
+{
+    <p class="text-muted small">@_rows.Count archivierte Projekte</p>
+    <table class="table table-hover">
+        <thead>
+            <tr><th>Schlüssel</th><th>Titel</th><th>Kunde</th><th>Schiff</th><th>Archiviert am</th><th>Begründung</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in _rows)
+            {
+                <tr>
+                    <td><a href="projekte/@row.Key">@row.Key</a></td>
+                    <td>@row.Title</td>
+                    <td>@row.Customer</td>
+                    <td>@row.Ship</td>
+                    <td>@row.ArchivedOn?.ToString("d")</td>
+                    <td>@row.Reason</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ArchiveRow>? _rows;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync();
+        _rows = await context.Projects.AsNoTracking()
+            .Where(p => p.IsArchived)
+            .OrderBy(p => p.Key)
+            .Select(p => new ArchiveRow(p.Key, p.Title, p.Ship!.Customer!.Name, p.Ship.Name, p.ArchivedOn, p.ArchiveReason))
+            .ToListAsync();
+    }
+
+    private sealed record ArchiveRow(string Key, string Title, string Customer, string Ship, DateOnly? ArchivedOn, string? Reason);
+}
