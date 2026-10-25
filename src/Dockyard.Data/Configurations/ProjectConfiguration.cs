@@ -16,6 +16,7 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<Project>
         // Status als Text, damit die Datenbank ohne Code lesbar bleibt.
         builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.CancellationReason).HasMaxLength(Project.MaxReasonLength);
+        builder.Property(p => p.ArchiveReason).HasMaxLength(Project.MaxReasonLength);
 
         builder.HasOne(p => p.Ship).WithMany().HasForeignKey(p => p.ShipId).OnDelete(DeleteBehavior.Restrict);
     }

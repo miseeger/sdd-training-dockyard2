@@ -47,6 +47,13 @@ public class Project
 
     public string? CancellationReason { get; private set; }
 
+    /// <summary>Archivierte Projekte fehlen in der Projektliste; ihr Status bleibt „Abgeschlossen“.</summary>
+    public bool IsArchived { get; private set; }
+
+    public DateOnly? ArchivedOn { get; private set; }
+
+    public string? ArchiveReason { get; private set; }
+
 
     /// <summary>Abgeschlossene und stornierte Projekte sind schreibgeschützt.</summary>
     public bool IsReadOnly => Status is ProjectStatus.Completed or ProjectStatus.Cancelled;

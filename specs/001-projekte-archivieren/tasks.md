@@ -32,7 +32,7 @@ geschrieben und müssen fehlschlagen, bevor die Regel umgesetzt wird. Für `Dock
 
 **Purpose**: Ausgangslage sichern
 
-- [ ] T001 Baseline prüfen: `dotnet build` ohne Warnungen und `dotnet test` grün, bevor etwas geändert wird
+- [X] T001 Baseline prüfen: `dotnet build` ohne Warnungen und `dotnet test` grün, bevor etwas geändert wird
 
 ---
 
@@ -42,9 +42,9 @@ geschrieben und müssen fehlschlagen, bevor die Regel umgesetzt wird. Für `Dock
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T002 Eigenschaften `IsArchived`, `ArchivedOn`, `ArchiveReason` (von außen nur lesbar, `private set`) an `Project` ergänzen in src/Dockyard.Core/Projects/Project.cs (data-model.md)
-- [ ] T003 Länge konfigurieren: `ArchiveReason` „≤ 500“ (`Project.MaxReasonLength`) in src/Dockyard.Data/Configurations/ProjectConfiguration.cs
-- [ ] T004 Migration `AddProjectArchive` erzeugen (`dotnet ef migrations add AddProjectArchive --project src/Dockyard.Data --startup-project src/Dockyard.Web`); `IsArchived` mit Standardwert `false` für bestehende Projekte, in src/Dockyard.Data/Migrations/
+- [X] T002 Eigenschaften `IsArchived`, `ArchivedOn`, `ArchiveReason` (von außen nur lesbar, `private set`) an `Project` ergänzen in src/Dockyard.Core/Projects/Project.cs (data-model.md)
+- [X] T003 Länge konfigurieren: `ArchiveReason` „≤ 500“ (`Project.MaxReasonLength`) in src/Dockyard.Data/Configurations/ProjectConfiguration.cs
+- [X] T004 Migration `AddProjectArchive` erzeugen (`dotnet ef migrations add AddProjectArchive --project src/Dockyard.Data --startup-project src/Dockyard.Web`); `IsArchived` mit Standardwert `false` für bestehende Projekte, in src/Dockyard.Data/Migrations/
 
 **Checkpoint**: Modell und Datenbank kennen den Archivvermerk; Verhalten unverändert
 
