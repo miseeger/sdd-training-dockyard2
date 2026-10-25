@@ -91,10 +91,10 @@ geschrieben und müssen fehlschlagen, bevor die Regel umgesetzt wird. Für `Dock
 
 **Purpose**: Dokumentation nachziehen (Constitution, Arbeitsweise im Bestand) und Abschlussprüfung
 
-- [ ] T011 [P] Fachkonzept: neuer Abschnitt 4.7 „Archivieren“ (Regeln aus spec.md), R-4.6.1 „alle nicht archivierten Projekte“ in docs/fachkonzept.md
-- [ ] T012 [P] CHANGELOG: Eintrag unter „Unveröffentlicht“ (Hinzugefügt: Archivieren, Ansicht „Archiv“) in CHANGELOG.md
-- [ ] T013 `dotnet build` ohne Warnungen, `dotnet test` grün
-- [ ] T014 quickstart.md Szenarien 1 bis 7 von Hand durchspielen
+- [X] T011 [P] Fachkonzept: neuer Abschnitt 4.7 „Archivieren“ (Regeln aus spec.md), R-4.6.1 „alle nicht archivierten Projekte“ in docs/fachkonzept.md
+- [X] T012 [P] CHANGELOG: Eintrag unter „Unveröffentlicht“ (Hinzugefügt: Archivieren, Ansicht „Archiv“) in CHANGELOG.md
+- [X] T013 `dotnet build` ohne Warnungen, `dotnet test` grün
+- [X] T014 quickstart.md Szenarien 1 bis 7 von Hand durchspielen
 
 ---
 

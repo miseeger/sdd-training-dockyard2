@@ -93,8 +93,18 @@ stateDiagram-v2
 
 | Nr. | Regel |
 |---|---|
-| R-4.6.1 | Die Projektliste zeigt **alle** Projekte, sortiert nach Schlüssel, mit Titel, Kunde, Schiff, geplantem Zeitraum und Status (R-4.2.4). |
+| R-4.6.1 | Die Projektliste zeigt **alle nicht archivierten** Projekte (4.7), sortiert nach Schlüssel, mit Titel, Kunde, Schiff, geplantem Zeitraum und Status (R-4.2.4). |
 | R-4.6.2 | Sie lässt sich nach Status filtern und nach Schlüssel, Titel und Schiff durchsuchen. |
+
+### 4.7 Archivieren
+
+| Nr. | Regel |
+|---|---|
+| R-4.7.1 | Nur **abgeschlossene** Projekte lassen sich archivieren, eins nach dem anderen. Der Status bleibt „Abgeschlossen“. |
+| R-4.7.2 | Eine **Begründung** ist Pflicht (Freitext, höchstens 500 Zeichen). Dockyard speichert sie mit dem Datum der Archivierung. |
+| R-4.7.3 | Archivierte Projekte stehen nicht in der Projektliste, sondern in der Ansicht **„Archiv“**. Ihre Detailseite bleibt erreichbar, ihre Dockbelegungen bleiben erhalten. |
+| R-4.7.4 | Eine Archivierung lässt sich nicht zurücknehmen. Es wird nichts automatisch archiviert. |
+| R-4.7.5 | Die Schnittstelle liefert archivierte Projekte weiter, unverändert (R-6.1). |
 
 ## 5. Dockbelegung
 

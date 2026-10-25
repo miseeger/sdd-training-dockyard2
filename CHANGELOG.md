@@ -6,6 +6,9 @@ Bis Version 1.3.x lag Dockyard in TFVC; die Historie dort ist archiviert. Seit 1
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Abgeschlossene Projekte lassen sich mit Begründung archivieren. Archivierte Projekte stehen nicht mehr in der Projektliste, sondern in der neuen Ansicht „Archiv“. Die Schnittstelle `/api/v1/projects` bleibt unverändert.
+
 ## [1.4.1] – 2026-05-06
 
 ### Behoben
